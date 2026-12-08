@@ -117,8 +117,11 @@ jobs:
         sudo apt-get update
         # Resolve the current libtinfo5 amd64 package dynamically: the exact patch
         # version in the pool changes over time, so a hardcoded filename eventually 404s.
-        base="https://security.ubuntu.com/ubuntu/pool/universe/n/ncurses/"
-        deb=$(wget -qO- "$base" | grep -oP 'libtinfo5_[^"]+_amd64\.deb' | sort -V | tail -1)
+        # List the pool on the Azure mirror the runners already use: security.ubuntu.com
+        # and archive.ubuntu.com return 403 for directory listings.
+        base="http://azure.archive.ubuntu.com/ubuntu/pool/universe/n/ncurses/"
+        # Drop the arch suffix before sorting so 6.3-2ubuntu0.4 sorts after 6.3-2.
+        deb=$(wget -qO- "$base" | grep -oP 'libtinfo5_[^"]+(?=_amd64\.deb)' | sort -uV | tail -1)_amd64.deb
         wget "${base}${deb}"
         sudo apt-get install -y "./${deb}"
 

@@ -17,6 +17,8 @@ jobs:
     name: Julia ${{ matrix.julia-version }} - ${{ matrix.os }} - ${{ matrix.arch }} - ${{ github.event_name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    # A failure on the Julia pre-release still shows on its job, but does not fail the run.
+    continue-on-error: ${{ matrix.julia-version == 'pre' }}
     permissions:  # needed for julia-actions/cache to delete old caches
       actions: write
       contents: read

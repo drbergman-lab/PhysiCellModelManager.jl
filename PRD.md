@@ -394,7 +394,7 @@
 **Acceptance criteria:**
 - Every PCMM-specific exception is catchable both as its concrete type and as `PCMMException`.
 - Adding the supertype does not break existing code catching a concrete type.
-- Failures originating in a dependency's own contract (e.g. a PhysiCellXMLRules assertion) are either prevented by PCMM checking first, or wrapped in a typed PCMM error — they do not escape raw.
+- Failures originating in a dependency's own contract (e.g. a PhysiCellXMLRules error) are either prevented by PCMM checking first, or wrapped in a typed PCMM error — they do not escape raw.
 
 **Edge cases:**
 - A dependency assertion that fires because PCMM called it with input it should have rejected is a PCMM bug, not a candidate for wrapping; the call is prevented instead.

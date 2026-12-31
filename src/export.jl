@@ -74,7 +74,7 @@ function createExportFolder(simulation::Simulation, export_folder::AbstractStrin
         path_to_xml = createXMLFile(:rulesets_collection, simulation)
         path_to_csv = joinpath(export_folder, "config", "cell_rules.csv")
         try
-            exportCSVRules(path_to_csv, path_to_xml)
+            writeRules(path_to_csv, readRules(path_to_xml))
         catch e
             bt = catch_backtrace()
             @warn "Failed to export ruleset collection to CSV format" exception = (e, bt) path_to_xml = path_to_xml path_to_csv = path_to_csv

@@ -45,7 +45,7 @@ function upgradeToV0_0_1(::Bool)
             filter!(x -> x != "rulesets_collection_variation_id", column_names)
             path_to_xml = joinpath(path_to_rulesets_collection_folder, "base_rulesets.xml")
             if !isfile(path_to_xml)
-                writeXMLRules(path_to_xml, joinpath(path_to_rulesets_collection_folder, "base_rulesets.csv"))
+                writeRules(path_to_xml, readRules(joinpath(path_to_rulesets_collection_folder, "base_rulesets.csv")))
             end
             xml_doc = parse_file(path_to_xml)
             for column_name in column_names

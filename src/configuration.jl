@@ -103,8 +103,8 @@ function prepareBaseFile(::PhysiCellSimulator, input_folder::InputFolder)
     #!
     #! This test must come first. Checking `:rulesets_collection` ahead of it would leave an
     #! unselected rulesets folder never consulting `basename` at all: it would go looking for
-    #! `base_rulesets.csv` under a path with no folder component and trip an assertion inside
-    #! PhysiCellXMLRules that names neither the location nor the folder.
+    #! `base_rulesets.csv` under a path with no folder component and fail with a "file not found"
+    #! error from PhysiCellXMLRules that names neither the location nor the folder.
     ismissing(input_folder.basename) && return nothing
     if input_folder.location == :rulesets_collection
         return prepareBaseRulesetsCollectionFile(input_folder)
@@ -126,7 +126,7 @@ function prepareBaseRulesetsCollectionFile(input_folder::InputFolder)
         #! No need to check that the .csv exists first: `basename` for this location is the vector
         #! ["base_rulesets.csv", "base_rulesets.xml"], so `InputFolder` has already refused a
         #! selected folder containing neither, and we reach here only when the .xml is the absent one.
-        writeXMLRules(path_to_base_xml, joinpath(path_to_rulesets_collection_folder, "base_rulesets.csv"))
+        writeRules(path_to_base_xml, readRules(joinpath(path_to_rulesets_collection_folder, "base_rulesets.csv")))
     end
     return path_to_base_xml
 end

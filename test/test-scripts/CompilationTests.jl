@@ -48,13 +48,14 @@ end
 if !Sys.iswindows()
     let home = mktempdir()
         env_file = joinpath(home, ".bashrc")
-        write(env_file, "alias ll='ls -l'\n")
+        write(env_file, "EARLIER_SETTING=kept") #! no newline at the end of the file
         command = PhysiCellModelManager._libRoadRunnerShellCommand("LD_LIBRARY_PATH", "~/.bashrc")
         run(addenv(`sh -c $command`, "HOME" => home))
-        @test readlines(env_file) == ["alias ll='ls -l'",
-            "export LD_LIBRARY_PATH=\"\$LD_LIBRARY_PATH:./addons/libRoadrunner/roadrunner/lib\""]
-        script = "LD_LIBRARY_PATH=/existing/lib; . $(env_file); echo \$LD_LIBRARY_PATH"
-        @test readchomp(`sh -c $script`) == "/existing/lib:./addons/libRoadrunner/roadrunner/lib"
+        for (existing, expected) in ["/existing/lib" => "/existing/lib:./addons/libRoadrunner/roadrunner/lib",
+            "" => "./addons/libRoadrunner/roadrunner/lib"]
+            script = "LD_LIBRARY_PATH=$(existing); . $(env_file); echo \$EARLIER_SETTING \$LD_LIBRARY_PATH"
+            @test readchomp(`sh -c $script`) == "kept $(expected)"
+        end
     end
 end
 

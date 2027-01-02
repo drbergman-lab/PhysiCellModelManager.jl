@@ -478,7 +478,9 @@ function prepareLibRoadRunner()
             $(_libRoadRunnerShellCommand(env_var, path_to_env_file))
 
         """)
-        ENV[env_var] = get(ENV, env_var, "") * ":./addons/libRoadrunner/roadrunner/lib" #! at this point, we know this is not a Windows system
+        existing_paths = get(ENV, env_var, "")
+        separator = isempty(existing_paths) ? "" : ":" #! an empty entry would mean the working directory; at this point, we know this is not a Windows system
+        ENV[env_var] = existing_paths * separator * "./addons/libRoadrunner/roadrunner/lib"
     end
 end
 
@@ -489,7 +491,8 @@ The shell command that appends a line to the shell startup file adding the libRo
 """
 function _libRoadRunnerShellCommand(env_var::AbstractString, path_to_env_file::AbstractString)
     #! single quotes: the variable must reach the file unexpanded, so that each new shell expands it
-    return """echo 'export $(env_var)="\$$(env_var):./addons/libRoadrunner/roadrunner/lib"' >> $(path_to_env_file)"""
+    #! leading \n: the file may not end in a newline. \${VAR:+\$VAR:}: existing paths and a colon, or nothing if there are none
+    return """printf '\\nexport $(env_var)="\${$(env_var):+\$$(env_var):}./addons/libRoadrunner/roadrunner/lib"\\n' >> $(path_to_env_file)"""
 end
 
 """

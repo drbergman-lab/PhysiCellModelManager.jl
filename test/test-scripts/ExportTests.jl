@@ -97,3 +97,47 @@ path_to_exported_folder = exportSimulation(sim, "InvalidRulesetExport")
 @test isfile(joinpath(path_to_exported_folder, "config", "cell_rules.xml"))
 
 deleteSimulation(sim.id)
+
+# exporting into a folder that already holds other files keeps them
+export_folder = joinpath(mktempdir(), "ExistingFolder")
+path_to_notes = joinpath(export_folder, "config", "notes.txt")
+mkpath(dirname(path_to_notes))
+write(path_to_notes, "keep me")
+exportSimulation(1, export_folder)
+export_test(export_folder)
+@test read(path_to_notes, String) == "keep me"
+
+# exporting over an earlier export throws and changes nothing
+path_to_main = joinpath(export_folder, "main.cpp")
+write(path_to_main, "my edits")
+@test_throws ArgumentError exportSimulation(1, export_folder)
+@test read(path_to_main, String) == "my edits"
+@test read(path_to_notes, String) == "keep me"
+
+# a failed export leaves the target folder as it was
+bad_main_folder = joinpath(PhysiCellModelManager.dataDir(), "inputs", "custom_codes", "unexportable_main")
+cp(joinpath(PhysiCellModelManager.dataDir(), "inputs", "custom_codes", "0_template"), bad_main_folder)
+write(joinpath(bad_main_folder, "main.cpp"), "int main() { return 0; }\n") # revertMain cannot find the argument parser
+PhysiCellModelManager.ModelManager.reinitializeDatabase()
+sim = Simulation(InputFolders("0_template", "unexportable_main"))
+
+export_folder = joinpath(mktempdir(), "ExistingFolder")
+path_to_notes = joinpath(export_folder, "notes.txt")
+mkpath(export_folder)
+write(path_to_notes, "keep me")
+@test exportSimulation(sim, export_folder) == export_folder
+@test readdir(export_folder) == ["notes.txt"]
+@test read(path_to_notes, String) == "keep me"
+
+# an export that throws partway also leaves the target folder as it was
+cp(joinpath(PhysiCellModelManager.dataDir(), "inputs", "custom_codes", "0_template", "main.cpp"), joinpath(bad_main_folder, "main.cpp"); force=true)
+write(joinpath(bad_main_folder, "custom_modules", "custom.cpp"), "") # revertCustomCPP cannot find load_initial_cells
+@test_throws Exception exportSimulation(sim, export_folder)
+@test readdir(export_folder) == ["notes.txt"]
+
+# a failed export to a new folder does not create it
+new_folder = joinpath(mktempdir(), "NewFolder")
+@test_throws Exception exportSimulation(sim, new_folder)
+@test !ispath(new_folder)
+
+deleteSimulation(sim.id)

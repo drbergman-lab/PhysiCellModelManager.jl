@@ -296,7 +296,7 @@
 **One-line description:** Export simulation outputs to portable formats and prune redundant data.
 
 **Behavioral specification:**
-- `exportSimulation(sim, dest)` copies output files to a named destination folder.
+- `exportSimulation(sim, dest)` writes the simulation as a PhysiCell `user_project` in a named destination folder. It builds the export in a temporary folder and copies it to `dest` only once it is complete, so a failed export leaves `dest` as it was. If `dest` already holds a file the export would write, it throws before copying anything.
 - `run(...; prune_options=PruneOptions(...))` deletes the named file types (`prune_svg`, `prune_mat`, `prune_txt`, `prune_xml`) from each simulation's output as it finishes, after the `post_processor` has run; `initial*` and `final*` files survive unless `prune_initial`/`prune_final` are set. Documented on the manual's post-processing page, as the last of the steps that follow a simulation.
 
 **Acceptance criteria:**

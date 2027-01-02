@@ -44,6 +44,20 @@ let path_to_scratch = mktempdir()
     rm(path_to_scratch; force=true, recursive=true)
 end
 
+#! the printed libRoadRunner command keeps what is in the startup file and the paths already in the variable
+if !Sys.iswindows()
+    let home = mktempdir()
+        env_file = joinpath(home, ".bashrc")
+        write(env_file, "alias ll='ls -l'\n")
+        command = PhysiCellModelManager._libRoadRunnerShellCommand("LD_LIBRARY_PATH", "~/.bashrc")
+        run(addenv(`sh -c $command`, "HOME" => home))
+        @test readlines(env_file) == ["alias ll='ls -l'",
+            "export LD_LIBRARY_PATH=\"\$LD_LIBRARY_PATH:./addons/libRoadrunner/roadrunner/lib\""]
+        script = "LD_LIBRARY_PATH=/existing/lib; . $(env_file); echo \$LD_LIBRARY_PATH"
+        @test readchomp(`sh -c $script`) == "/existing/lib:./addons/libRoadrunner/roadrunner/lib"
+    end
+end
+
 #! the bookkeeping of PCMM v0.3.3 and earlier is removed, not read
 let path_to_legacy_folder = mktempdir()
     touch(joinpath(path_to_legacy_folder, PhysiCellModelManager.baseToExecutable("project")))

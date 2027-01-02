@@ -475,11 +475,21 @@ function prepareLibRoadRunner()
         For now, we will add this path to your ENV variable in this Julia session.
         Run this command in your terminal to add it to your $(env_file) as a relative path and this should be resolved permanently:
 
-            echo "export $env_var=$env_var:./addons/libRoadrunner/roadrunner/lib" > $(path_to_env_file)
+            $(_libRoadRunnerShellCommand(env_var, path_to_env_file))
 
         """)
-        ENV[env_var] = ":./addons/libRoadrunner/roadrunner/lib" #! at this point, we know this is not a Windows system
+        ENV[env_var] = get(ENV, env_var, "") * ":./addons/libRoadrunner/roadrunner/lib" #! at this point, we know this is not a Windows system
     end
+end
+
+"""
+    _libRoadRunnerShellCommand(env_var::AbstractString, path_to_env_file::AbstractString)
+
+The shell command that appends a line to the shell startup file adding the libRoadRunner library to `env_var`, keeping the paths already in it.
+"""
+function _libRoadRunnerShellCommand(env_var::AbstractString, path_to_env_file::AbstractString)
+    #! single quotes: the variable must reach the file unexpanded, so that each new shell expands it
+    return """echo 'export $(env_var)="\$$(env_var):./addons/libRoadrunner/roadrunner/lib"' >> $(path_to_env_file)"""
 end
 
 """

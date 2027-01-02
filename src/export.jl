@@ -12,9 +12,10 @@ Warning: not all features in drbergman/PhysiCell/latest/release are not supporte
 # Arguments
 - `simulation_id::Integer`: the id of the simulation to export. Can also be a `Simulation` object.
 - `export_folder::AbstractString`: the folder to export the simulation to. Default is the simulation output folder.
+  It may already exist and hold other files. If it already holds a file that the export would write, an error is thrown and nothing is copied.
 
 # Returns
-- `export_folder::AbstractString`: the folder where the simulation was exported to
+- `export_folder::AbstractString`: the folder where the simulation was exported to. If the export failed, a message is printed and this folder is left as it was.
 """
 function exportSimulation(simulation_id::Integer, export_folder::AbstractString="$(joinpath(trialFolder(Simulation, simulation_id), "UserProjectExport"))")
     assertInitialized()
@@ -23,7 +24,12 @@ function exportSimulation(simulation_id::Integer, export_folder::AbstractString=
 end
 
 function exportSimulation(simulation::Simulation, export_folder::AbstractString="$(joinpath(trialFolder(simulation), "UserProjectExport"))")
-    success, physicell_version = createExportFolder(simulation, export_folder)
+    #! build in a temporary folder so that a failed export never touches what is already in export_folder
+    success, physicell_version = mktempdir() do temp_folder
+        success, physicell_version = createExportFolder(simulation, temp_folder)
+        success && _copyExport(temp_folder, export_folder)
+        return success, physicell_version
+    end
     if success
         msg = """
         Exported simulation $(simulation.id) successfully to $(export_folder).
@@ -38,12 +44,43 @@ function exportSimulation(simulation::Simulation, export_folder::AbstractString=
         msg = """
         Exporting simulation $(simulation.id) failed.
         See the error messages above for more information.
-        Cleaning up what was created in $(export_folder).
+        Nothing was written to $(export_folder).
         """
         println(msg)
-        rm(export_folder; force=true, recursive=true)
     end
     return export_folder
+end
+
+"""
+    _copyExport(from::AbstractString, to::AbstractString)
+
+Copy a finished export into `to`, creating it if needed. Throws an `ArgumentError`, before copying anything, if any of the files already exist in `to`.
+"""
+function _copyExport(from::AbstractString, to::AbstractString)
+    files = _filesIn(from)
+    collisions = filter(file -> ispath(joinpath(to, file)), files)
+    if !isempty(collisions)
+        throw(ArgumentError("""
+        Cannot export to $(to) because it already contains: $(join(collisions, ", ")).
+        Nothing was copied. Choose another folder or move these files first."""))
+    end
+    foreach(mkpath, unique(dirname.(joinpath.(to, files))))
+    for file in files
+        cp(joinpath(from, file), joinpath(to, file))
+    end
+    return
+end
+
+"""
+    _filesIn(folder::AbstractString)
+
+Paths of all files in `folder` and its subfolders, relative to `folder`. A symbolic link counts as a file.
+"""
+function _filesIn(folder::AbstractString)
+    return mapreduce(vcat, readdir(folder); init=String[]) do name
+        path = joinpath(folder, name)
+        isdir(path) && !islink(path) ? joinpath.(name, _filesIn(path)) : [name]
+    end
 end
 
 """
